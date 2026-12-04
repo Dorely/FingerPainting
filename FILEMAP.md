@@ -57,6 +57,7 @@
 | `app/src/main/java/com/dorely/babyproofpainting/MainActivity.kt` | Single-Activity entry point wiring portrait/landscape layout (colors left/bottom, brush dots bottom/right, Clear glyph corner), triple-tap hint pill, cutout insets, immersive mode, and Back suppression. |
 | `app/src/main/java/com/dorely/babyproofpainting/BrushSize.kt` | Small, Medium, and Large brush sizes (`3dp`, `6dp`, `12dp`) and dot preview sizing. |
 | `app/src/main/java/com/dorely/babyproofpainting/ClearTapGuard.kt` | Pure Kotlin triple-tap guard with timeout window to prevent accidental single-tap canvas wipes. |
+| `app/src/main/java/com/dorely/babyproofpainting/DeviceOrientationMapper.kt` | Pure Kotlin sensor-orientation snapping with hysteresis and shortest-path Clear glyph rotation math. |
 | `app/src/main/java/com/dorely/babyproofpainting/DrawingBoardState.kt` | Pure Kotlin multi-touch stroke state holder (independent pointer colors and widths, tap-to-dot, duplicate filtering, clear, and portrait/landscape coordinate rotation). |
 | `app/src/main/java/com/dorely/babyproofpainting/PaletteColor.kt` | Fixed nine-color toddler painting palette and selection-border contrast metadata. |
 | `app/src/main/java/com/dorely/babyproofpainting/DrawingCanvasView.kt` | Full-bleed multi-touch `View` rendering smooth quadratic-smoothed strokes, variable brush sizes, tap dots, and lossless rotation transforms. |
@@ -97,6 +98,7 @@
 | File | Description |
 |------|-------------|
 | `app/src/test/java/com/dorely/babyproofpainting/ClearTapGuardTest.kt` | JUnit tests for triple-tap Clear counting, timeout expiry, and explicit reset. |
+| `app/src/test/java/com/dorely/babyproofpainting/DeviceOrientationMapperTest.kt` | JUnit tests for orientation hysteresis snapping, locked-phone vs. tablet upright glyph rotation, and shortest-path angle deltas. |
 | `app/src/test/java/com/dorely/babyproofpainting/DrawingBoardStateTest.kt` | JUnit tests for multi-touch pointer isolation, brush sizes, tap dots, point deduplication, cancel, and clear behavior. |
 | `app/src/test/java/com/dorely/babyproofpainting/GestureExclusionTest.kt` | JUnit tests for edge gesture exclusion band centering, clamping, and invalid dimensions. |
 | `app/src/test/java/com/dorely/babyproofpainting/PaletteInsetsTest.kt` | JUnit tests verifying centered punch-holes are ignored while overlapping edge/corner cutouts pad the palette. |

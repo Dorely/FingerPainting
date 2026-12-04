@@ -5,11 +5,14 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.OrientationEventListener
+import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -30,13 +33,18 @@ class MainActivity : ComponentActivity() {
     private lateinit var canvasView: DrawingCanvasView
     private lateinit var canvasContainer: FrameLayout
     private lateinit var clearContainer: FrameLayout
-    private lateinit var clearButton: ImageView
+    private lateinit var clearButtonSurface: FrameLayout
+    private lateinit var clearIconView: ImageView
     private lateinit var brushSizeView: BrushSizeView
     private lateinit var clearHintView: TextView
+    private lateinit var orientationListener: OrientationEventListener
 
     private var baseControlBarThicknessPx: Int = 0
     private var dividerPx: Int = 1
+    private var hintMarginPx: Int = 0
     private var isLandscapeMode: Boolean = false
+    private var snappedDeviceOrientation: Int = 0
+    private var currentGlyphRotationAngle: Int = 0
 
     private val clearTapGuard = ClearTapGuard()
     private val clearHintTimeoutRunnable = Runnable { resetClearPrompt() }
@@ -48,13 +56,14 @@ class MainActivity : ComponentActivity() {
         val density = resources.displayMetrics.density
         baseControlBarThicknessPx = (CONTROL_BAR_THICKNESS_DP * density).toInt()
         dividerPx = (1f * density).toInt().coerceAtLeast(1)
-        val hintMarginPx = (CLEAR_HINT_MARGIN_DP * density).toInt()
+        hintMarginPx = (CLEAR_HINT_MARGIN_DP * density).toInt()
 
         paletteView = ColorPaletteView(this)
         canvasView = DrawingCanvasView(this)
         brushSizeView = BrushSizeView(this)
         clearHintView = createClearHintPill(density)
-        clearButton = createClearButton(density)
+        clearIconView = createClearIconView()
+        clearButtonSurface = createClearButtonSurface(clearIconView)
 
         paletteView.selectColor(canvasView.selectedColor)
         brushSizeView.selectBrushSize(canvasView.selectedBrushSize)
@@ -74,7 +83,7 @@ class MainActivity : ComponentActivity() {
         clearContainer = FrameLayout(this).apply {
             setBackgroundColor(ContextCompat.getColor(context, R.color.palette_background))
             addView(
-                clearButton,
+                clearButtonSurface,
                 FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT,
@@ -110,6 +119,25 @@ class MainActivity : ComponentActivity() {
         immersiveController = ImmersiveModeController(window, rootLayout)
         immersiveController.configure()
 
+        // Rotate only the Clear glyph (and clear hint pill) as the device turns, avoiding
+        // disruptive OS screen-rotation animations while keeping controls physically anchored.
+        orientationListener = object : OrientationEventListener(this) {
+            override fun onOrientationChanged(orientation: Int) {
+                val nextSnapped = DeviceOrientationMapper.snapDeviceOrientation(
+                    sensorDegrees = orientation,
+                    currentSnappedDegrees = snappedDeviceOrientation,
+                )
+                val nextGlyphAngle = DeviceOrientationMapper.computeUprightViewRotation(
+                    snappedDeviceDegrees = nextSnapped,
+                    windowRotationDegrees = currentWindowRotationDegrees(),
+                )
+                if (nextSnapped != snappedDeviceOrientation || nextGlyphAngle != currentGlyphRotationAngle) {
+                    snappedDeviceOrientation = nextSnapped
+                    updateClearUiRotation(nextGlyphAngle, animate = true)
+                }
+            }
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, insets ->
             applyWindowInsets(insets)
             immersiveController.onInsetsChanged(insets)
@@ -134,12 +162,25 @@ class MainActivity : ComponentActivity() {
             applyOrientationLayout(landscape)
             ViewCompat.requestApplyInsets(rootLayout)
         }
+        val nextGlyphAngle = DeviceOrientationMapper.computeUprightViewRotation(
+            snappedDeviceDegrees = snappedDeviceOrientation,
+            windowRotationDegrees = currentWindowRotationDegrees(),
+        )
+        updateClearUiRotation(nextGlyphAngle, animate = false)
         immersiveController.hideSystemBars()
     }
 
     override fun onResume() {
         super.onResume()
+        if (orientationListener.canDetectOrientation()) {
+            orientationListener.enable()
+        }
         immersiveController.hideSystemBars()
+    }
+
+    override fun onPause() {
+        orientationListener.disable()
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -150,6 +191,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        orientationListener.disable()
+        clearIconView.animate().cancel()
         clearHintView.removeCallbacks(clearHintTimeoutRunnable)
         immersiveController.release()
         super.onDestroy()
@@ -157,6 +200,51 @@ class MainActivity : ComponentActivity() {
 
     private fun isCurrentlyLandscape(config: Configuration): Boolean {
         return config.orientation == Configuration.ORIENTATION_LANDSCAPE
+    }
+
+    private fun currentWindowRotationDegrees(): Int {
+        val surfaceRotation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display?.rotation ?: Surface.ROTATION_0
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.rotation
+        }
+        return when (surfaceRotation) {
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> 0
+        }
+    }
+
+    private fun updateClearUiRotation(targetAngle: Int, animate: Boolean) {
+        currentGlyphRotationAngle = targetAngle
+
+        val targetRotation = DeviceOrientationMapper.shortestRotationTarget(
+            currentVisualRotation = clearIconView.rotation,
+            desiredAngleDegrees = targetAngle,
+        )
+        if (animate) {
+            clearIconView.animate()
+                .rotation(targetRotation)
+                .setDuration(GLYPH_ROTATION_DURATION_MS)
+                .start()
+        } else {
+            clearIconView.animate().cancel()
+            clearIconView.rotation = targetRotation
+        }
+
+        val hintLp = clearHintView.layoutParams as FrameLayout.LayoutParams
+        val targetGravity = when (targetAngle) {
+            0 -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            180 -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            else -> Gravity.CENTER
+        }
+        if (hintLp.gravity != targetGravity) {
+            hintLp.gravity = targetGravity
+            clearHintView.layoutParams = hintLp
+        }
+        clearHintView.rotation = if (targetAngle == 270) -90f else targetAngle.toFloat()
     }
 
     private fun applyOrientationLayout(landscape: Boolean) {
@@ -223,7 +311,7 @@ class MainActivity : ComponentActivity() {
                 ),
             )
         } else {
-            // Landscape: 9 colors on bottom, Clear bottom-right, 3 brush dots along right edge.
+            // Landscape (tablets / large screens): 9 colors on bottom, Clear bottom-right, 3 dots right.
             clearContainer.setPadding(dividerPx, dividerPx, 0, 0)
 
             val leftColumn = LinearLayout(this).apply {
@@ -315,17 +403,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    private fun createClearButton(density: Float): ImageView {
-        val iconPaddingPx = (12f * density).toInt()
+    private fun createClearIconView(): ImageView {
         return ImageView(this).apply {
             setImageResource(R.drawable.ic_clear_canvas)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(iconPaddingPx, iconPaddingPx, iconPaddingPx, iconPaddingPx)
-            contentDescription = getString(R.string.clear_canvas)
-            setBackgroundColor(ContextCompat.getColor(context, R.color.clear_button_background))
             imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(context, R.color.clear_button_text),
+            )
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun createClearButtonSurface(iconView: ImageView): FrameLayout {
+        return FrameLayout(this).apply {
+            contentDescription = getString(R.string.clear_canvas)
+            setBackgroundColor(ContextCompat.getColor(context, R.color.clear_button_background))
+            addView(
+                iconView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER,
+                ),
             )
             setOnTouchListener { _, event ->
                 when (event.actionMasked) {
@@ -381,10 +480,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showClearHint(remainingTaps: Int) {
-        clearButton.setBackgroundColor(
+        clearButtonSurface.setBackgroundColor(
             ContextCompat.getColor(this, R.color.clear_button_pending_background),
         )
-        clearButton.imageTintList = ColorStateList.valueOf(
+        clearIconView.imageTintList = ColorStateList.valueOf(
             ContextCompat.getColor(this, R.color.clear_button_pending_tint),
         )
         clearHintView.text = if (remainingTaps == 1) {
@@ -408,10 +507,10 @@ class MainActivity : ComponentActivity() {
     private fun hideClearHintUi() {
         clearHintView.removeCallbacks(clearHintTimeoutRunnable)
         clearHintView.visibility = View.GONE
-        clearButton.setBackgroundColor(
+        clearButtonSurface.setBackgroundColor(
             ContextCompat.getColor(this, R.color.clear_button_background),
         )
-        clearButton.imageTintList = ColorStateList.valueOf(
+        clearIconView.imageTintList = ColorStateList.valueOf(
             ContextCompat.getColor(this, R.color.clear_button_text),
         )
     }
@@ -441,5 +540,6 @@ class MainActivity : ComponentActivity() {
         const val PRIMARY_SECTION_WEIGHT = 9f
         const val SECONDARY_SECTION_WEIGHT = 1f
         const val CLEAR_HINT_MARGIN_DP = 14f
+        const val GLYPH_ROTATION_DURATION_MS = 180L
     }
 }
