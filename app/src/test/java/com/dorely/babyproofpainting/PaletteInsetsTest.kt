@@ -6,9 +6,11 @@ import org.junit.Test
 class PaletteInsetsTest {
 
     @Test
-    fun ignoresCenteredTopPunchHoleThatDoesNotOverlapPaletteRail() {
+    fun portraitIgnoresCenteredTopPunchHoleOverCanvas() {
         val padding = computePaletteCutoutPadding(
-            paletteWidthPx = 264,
+            isLandscape = false,
+            controlBarThicknessPx = 264,
+            containerWidthPx = 1080,
             containerHeightPx = 2400,
             safeLeft = 0,
             safeTop = 80,
@@ -21,9 +23,11 @@ class PaletteInsetsTest {
     }
 
     @Test
-    fun appliesTopPaddingWhenCornerCutoutOverlapsPaletteRail() {
+    fun portraitAppliesTopPaddingWhenCornerCutoutOverlapsPaletteRail() {
         val padding = computePaletteCutoutPadding(
-            paletteWidthPx = 264,
+            isLandscape = false,
+            controlBarThicknessPx = 264,
+            containerWidthPx = 1080,
             containerHeightPx = 2400,
             safeLeft = 0,
             safeTop = 80,
@@ -36,9 +40,11 @@ class PaletteInsetsTest {
     }
 
     @Test
-    fun appliesLeftAndRightPaddingForLandscapeEdgeCutouts() {
-        val leftCutout = computePaletteCutoutPadding(
-            paletteWidthPx = 264,
+    fun landscapeIgnoresCenteredLeftPunchHoleOverCanvas() {
+        val padding = computePaletteCutoutPadding(
+            isLandscape = true,
+            controlBarThicknessPx = 264,
+            containerWidthPx = 2400,
             containerHeightPx = 1080,
             safeLeft = 80,
             safeTop = 0,
@@ -46,8 +52,16 @@ class PaletteInsetsTest {
             safeBottom = 0,
             boundingRects = listOf(EdgeRect(left = 0, top = 510, right = 80, bottom = 570)),
         )
-        val rightCutout = computePaletteCutoutPadding(
-            paletteWidthPx = 264,
+
+        assertEquals(CutoutPadding(left = 0, top = 0, right = 0, bottom = 0), padding)
+    }
+
+    @Test
+    fun landscapeAppliesRightPaddingWhenCutoutOverlapsBrushBar() {
+        val padding = computePaletteCutoutPadding(
+            isLandscape = true,
+            controlBarThicknessPx = 264,
+            containerWidthPx = 2400,
             containerHeightPx = 1080,
             safeLeft = 0,
             safeTop = 0,
@@ -56,22 +70,23 @@ class PaletteInsetsTest {
             boundingRects = listOf(EdgeRect(left = 2320, top = 510, right = 2400, bottom = 570)),
         )
 
-        assertEquals(CutoutPadding(left = 80, top = 0, right = 0, bottom = 0), leftCutout)
-        assertEquals(CutoutPadding(left = 0, top = 0, right = 80, bottom = 0), rightCutout)
+        assertEquals(CutoutPadding(left = 0, top = 0, right = 80, bottom = 0), padding)
     }
 
     @Test
-    fun appliesBottomPaddingWhenBottomCutoutExists() {
+    fun landscapeAppliesLeftPaddingWhenBottomLeftCornerCutoutOverlapsColorBar() {
         val padding = computePaletteCutoutPadding(
-            paletteWidthPx = 264,
+            isLandscape = true,
+            controlBarThicknessPx = 264,
+            containerWidthPx = 2400,
             containerHeightPx = 1080,
-            safeLeft = 0,
+            safeLeft = 80,
             safeTop = 0,
             safeRight = 0,
-            safeBottom = 60,
-            boundingRects = listOf(EdgeRect(left = 900, top = 1020, right = 980, bottom = 1080)),
+            safeBottom = 0,
+            boundingRects = listOf(EdgeRect(left = 0, top = 900, right = 80, bottom = 1000)),
         )
 
-        assertEquals(CutoutPadding(left = 0, top = 0, right = 0, bottom = 60), padding)
+        assertEquals(CutoutPadding(left = 80, top = 0, right = 0, bottom = 0), padding)
     }
 }

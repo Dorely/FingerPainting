@@ -18,7 +18,8 @@ data class Stroke(
 
 /**
  * Pure Kotlin state holder for multi-touch finger painting.
- * Decoupled from Android views so pointer lifecycle, color, and brush-size rules are unit-testable.
+ * Decoupled from Android views so pointer lifecycle, color, brush-size, and rotation transforms
+ * are directly unit-testable.
  */
 class DrawingBoardState(
     initialColor: PaletteColor = PaletteColor.DEFAULT,
@@ -91,6 +92,45 @@ class DrawingBoardState(
     fun clear() {
         _completedStrokes.clear()
         activeStrokes.clear()
+    }
+
+    /**
+     * Rotates all stored stroke coordinates when toggling between portrait and landscape so the
+     * drawing stays aligned with the physical glass (portrait <-> landscape CCW 90° transpose).
+     */
+    fun rotateForOrientationChange(
+        fromWidth: Float,
+        fromHeight: Float,
+        toWidth: Float,
+        toHeight: Float,
+        toLandscape: Boolean,
+    ) {
+        if (fromWidth <= 0f || fromHeight <= 0f || toWidth <= 0f || toHeight <= 0f) return
+
+        val scaleX = toWidth / fromHeight
+        val scaleY = toHeight / fromWidth
+
+        fun mapPoint(pt: CanvasPoint): CanvasPoint = if (toLandscape) {
+            CanvasPoint(
+                x = pt.y * scaleX,
+                y = (fromWidth - pt.x) * scaleY,
+            )
+        } else {
+            CanvasPoint(
+                x = (fromHeight - pt.y) * scaleX,
+                y = pt.x * scaleY,
+            )
+        }
+
+        for (i in _completedStrokes.indices) {
+            val stroke = _completedStrokes[i]
+            _completedStrokes[i] = stroke.copy(points = stroke.points.map(::mapPoint))
+        }
+        for (active in activeStrokes.values) {
+            for (i in active.points.indices) {
+                active.points[i] = mapPoint(active.points[i])
+            }
+        }
     }
 
     fun getActiveStrokesSnapshot(): List<Stroke> {

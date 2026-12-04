@@ -12,9 +12,9 @@ import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 
 /**
- * Fixed vertical rail holding the nine bright painting colors.
- * Color swatches respond on ACTION_DOWN so young children who press-and-drag still switch colors,
- * and highlight the active swatch with a sharp square border hugging the swatch edges.
+ * Color palette bar holding the nine bright painting colors.
+ * Runs vertically on the left edge in portrait and horizontally along the bottom edge in landscape,
+ * highlighting the active swatch with a sharp square border hugging the swatch edges.
  */
 class ColorPaletteView @JvmOverloads constructor(
     context: Context,
@@ -25,13 +25,12 @@ class ColorPaletteView @JvmOverloads constructor(
 
     private val swatchViews = LinkedHashMap<PaletteColor, SwatchView>()
     private var selectedColor: PaletteColor = PaletteColor.DEFAULT
+    private var isLandscapeMode: Boolean = false
     private val dividerPx = (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
     init {
-        orientation = VERTICAL
         isMotionEventSplittingEnabled = false
         setBackgroundColor(ContextCompat.getColor(context, R.color.palette_background))
-        setPadding(0, 0, dividerPx, 0)
 
         for (color in PaletteColor.entries) {
             val swatch = SwatchView(context, color).apply {
@@ -45,17 +44,40 @@ class ColorPaletteView @JvmOverloads constructor(
                 }
             }
             swatchViews[color] = swatch
-            addView(
-                swatch,
-                LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply {
-                    bottomMargin = dividerPx
-                },
-            )
+            addView(swatch)
         }
+
+        setLandscapeMode(false)
     }
 
-    fun applyCutoutPadding(leftPx: Int, topPx: Int) {
-        setPadding(leftPx, topPx, dividerPx, 0)
+    fun setLandscapeMode(landscape: Boolean) {
+        isLandscapeMode = landscape
+        orientation = if (landscape) HORIZONTAL else VERTICAL
+
+        val colors = PaletteColor.entries
+        colors.forEachIndexed { index, color ->
+            val swatch = swatchViews.getValue(color)
+            swatch.layoutParams = if (landscape) {
+                LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (index < colors.lastIndex) {
+                        marginEnd = dividerPx
+                    }
+                }
+            } else {
+                LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                    bottomMargin = dividerPx
+                }
+            }
+        }
+        applyCutoutPadding(leftPx = 0, topPx = 0, bottomPx = 0)
+    }
+
+    fun applyCutoutPadding(leftPx: Int, topPx: Int, bottomPx: Int) {
+        if (isLandscapeMode) {
+            setPadding(leftPx, dividerPx, 0, bottomPx)
+        } else {
+            setPadding(leftPx, topPx, dividerPx, 0)
+        }
     }
 
     fun selectColor(color: PaletteColor, notifyListener: Boolean = false) {

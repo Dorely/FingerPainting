@@ -111,4 +111,43 @@ class DrawingBoardStateTest {
         assertEquals(1, state.completedStrokes.size)
         assertEquals(setOf(0), state.activePointerIds)
     }
+
+    @Test
+    fun portraitLandscapeRoundTripPreservesExactStrokeCoordinates() {
+        val state = DrawingBoardState()
+        state.selectColor(PaletteColor.ORANGE)
+        state.startStroke(pointerId = 0, x = 120f, y = 400f, strokeWidthPx = 24f)
+        state.extendStroke(pointerId = 0, x = 600f, y = 1800f)
+        state.finishStroke(pointerId = 0)
+
+        // Portrait (816 x 2160) -> Landscape (2160 x 816)
+        state.rotateForOrientationChange(
+            fromWidth = 816f,
+            fromHeight = 2160f,
+            toWidth = 2160f,
+            toHeight = 816f,
+            toLandscape = true,
+        )
+
+        val rotated = state.completedStrokes.single().points
+        assertEquals(400f, rotated[0].x, 0.01f)
+        assertEquals(816f - 120f, rotated[0].y, 0.01f)
+        assertEquals(1800f, rotated[1].x, 0.01f)
+        assertEquals(816f - 600f, rotated[1].y, 0.01f)
+
+        // Landscape (2160 x 816) -> Portrait (816 x 2160)
+        state.rotateForOrientationChange(
+            fromWidth = 2160f,
+            fromHeight = 816f,
+            toWidth = 816f,
+            toHeight = 2160f,
+            toLandscape = false,
+        )
+
+        val restored = state.completedStrokes.single().points
+        assertEquals(120f, restored[0].x, 0.01f)
+        assertEquals(400f, restored[0].y, 0.01f)
+        assertEquals(600f, restored[1].x, 0.01f)
+        assertEquals(1800f, restored[1].y, 0.01f)
+    }
 }

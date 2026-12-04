@@ -54,23 +54,24 @@
 | `app/build.gradle.kts` | Android API 36 app configuration, optional `.local/` release signing, and Gradle Play Publisher block. |
 | `app/proguard-rules.pro` | R8 keep-rules file for release minification. |
 | `app/src/main/AndroidManifest.xml` | Zero-permission app manifest declaring `MainActivity` with predictive back and config-change retention. |
-| `app/src/main/java/com/dorely/babyproofpainting/MainActivity.kt` | Single-Activity entry point wiring the color rail, bottom brush-size bar, triple-tap Clear warning pill, cutout insets, immersive mode, and Back suppression. |
+| `app/src/main/java/com/dorely/babyproofpainting/MainActivity.kt` | Single-Activity entry point wiring portrait/landscape layout (colors left/bottom, brush dots bottom/right, Clear glyph corner), triple-tap hint pill, cutout insets, immersive mode, and Back suppression. |
 | `app/src/main/java/com/dorely/babyproofpainting/BrushSize.kt` | Small, Medium, and Large brush sizes (`3dp`, `6dp`, `12dp`) and dot preview sizing. |
 | `app/src/main/java/com/dorely/babyproofpainting/ClearTapGuard.kt` | Pure Kotlin triple-tap guard with timeout window to prevent accidental single-tap canvas wipes. |
-| `app/src/main/java/com/dorely/babyproofpainting/DrawingBoardState.kt` | Pure Kotlin multi-touch stroke state holder (independent pointer colors and widths, tap-to-dot, duplicate filtering, clear). |
+| `app/src/main/java/com/dorely/babyproofpainting/DrawingBoardState.kt` | Pure Kotlin multi-touch stroke state holder (independent pointer colors and widths, tap-to-dot, duplicate filtering, clear, and portrait/landscape coordinate rotation). |
 | `app/src/main/java/com/dorely/babyproofpainting/PaletteColor.kt` | Fixed nine-color toddler painting palette and selection-border contrast metadata. |
-| `app/src/main/java/com/dorely/babyproofpainting/DrawingCanvasView.kt` | Full-bleed multi-touch `View` rendering smooth quadratic-smoothed strokes, variable brush sizes, and tap dots. |
-| `app/src/main/java/com/dorely/babyproofpainting/ColorPaletteView.kt` | Vertical color swatch rail (`ACTION_DOWN` color switching with flush edge-hugging selection borders). |
-| `app/src/main/java/com/dorely/babyproofpainting/BrushSizeView.kt` | Horizontal bottom bar perpendicular to Clear with Small, Medium, and Large dot selectors. |
+| `app/src/main/java/com/dorely/babyproofpainting/DrawingCanvasView.kt` | Full-bleed multi-touch `View` rendering smooth quadratic-smoothed strokes, variable brush sizes, tap dots, and lossless rotation transforms. |
+| `app/src/main/java/com/dorely/babyproofpainting/ColorPaletteView.kt` | Orientation-aware color bar (vertical left in portrait, horizontal bottom in landscape) with flush edge-hugging selection borders. |
+| `app/src/main/java/com/dorely/babyproofpainting/BrushSizeView.kt` | Orientation-aware dot brush-size bar perpendicular to Clear (horizontal bottom in portrait, vertical right in landscape). |
 | `app/src/main/java/com/dorely/babyproofpainting/ImmersiveModeController.kt` | Sticky fullscreen immersive bar hiding, transient-bar re-hide, and API 29+ edge gesture exclusion wiring. |
 | `app/src/main/java/com/dorely/babyproofpainting/GestureExclusion.kt` | Pure Kotlin edge exclusion rect calculator respecting Android's 200dp vertical cap per side. |
-| `app/src/main/java/com/dorely/babyproofpainting/PaletteInsets.kt` | Pure Kotlin cutout padding calculator keeping the palette clear of overlapping camera cutouts without wasting space on centered punch-holes. |
+| `app/src/main/java/com/dorely/babyproofpainting/PaletteInsets.kt` | Orientation-aware display-cutout padding calculator for the portrait and landscape control bars. |
 
 ## Android Resources (`app/src/main/res/`)
 
 | File | Description |
 |------|-------------|
-| `app/src/main/res/values/colors.xml` | Launcher background, canvas white, palette rail, and Clear button colors. |
+| `app/src/main/res/drawable/ic_clear_canvas.xml` | Vector trash-can Clear glyph used in place of text so Clear looks consistent in portrait and landscape. |
+| `app/src/main/res/values/colors.xml` | Launcher background, canvas white, palette rail, brush size bar, and Clear button colors. |
 | `app/src/main/res/values/strings.xml` | App name and accessibility labels for all colors, canvas, and Clear button. |
 | `app/src/main/res/values/themes.xml` | Fullscreen Material Light NoActionBar theme with transparent system bars. |
 | `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` | Adaptive launcher icon combining `#FFFFFF` background with the family-drawing foreground. |

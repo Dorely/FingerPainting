@@ -12,8 +12,9 @@ import androidx.core.content.ContextCompat
 import kotlin.math.min
 
 /**
- * Horizontal bottom bar perpendicular to the Clear button showing Small, Medium, and Large brush
- * dot selectors. Responds on ACTION_DOWN and highlights the active selector along its outer edges.
+ * Dot-based brush size selector bar perpendicular to the Clear button.
+ * Runs horizontally along the bottom in portrait (Small -> Large, left to right) and vertically
+ * along the right edge in landscape (Large -> Small, top to bottom, keeping Small next to Clear).
  */
 class BrushSizeView @JvmOverloads constructor(
     context: Context,
@@ -24,16 +25,14 @@ class BrushSizeView @JvmOverloads constructor(
 
     private val dotViews = LinkedHashMap<BrushSize, SizeDotView>()
     private var selectedSize: BrushSize = BrushSize.DEFAULT
+    private var isLandscapeMode: Boolean = false
     private val dividerPx = (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
     init {
-        orientation = HORIZONTAL
         isMotionEventSplittingEnabled = false
         setBackgroundColor(ContextCompat.getColor(context, R.color.palette_background))
-        setPadding(0, dividerPx, 0, 0)
 
-        val sizes = BrushSize.entries
-        sizes.forEachIndexed { index, size ->
+        for (size in BrushSize.entries) {
             val dotView = SizeDotView(context, size).apply {
                 isSelectedSize = (size == selectedSize)
                 contentDescription = resolveSizeLabel(size)
@@ -45,19 +44,49 @@ class BrushSizeView @JvmOverloads constructor(
                 }
             }
             dotViews[size] = dotView
-            addView(
-                dotView,
-                LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
-                    if (index < sizes.lastIndex) {
-                        marginEnd = dividerPx
-                    }
-                },
-            )
         }
+
+        setLandscapeMode(false)
     }
 
-    fun applyCutoutPadding(rightPx: Int, bottomPx: Int) {
-        setPadding(0, dividerPx, rightPx, bottomPx)
+    fun setLandscapeMode(landscape: Boolean) {
+        isLandscapeMode = landscape
+        orientation = if (landscape) VERTICAL else HORIZONTAL
+        removeAllViews()
+
+        val orderedSizes = if (landscape) {
+            listOf(BrushSize.LARGE, BrushSize.MEDIUM, BrushSize.SMALL)
+        } else {
+            listOf(BrushSize.SMALL, BrushSize.MEDIUM, BrushSize.LARGE)
+        }
+
+        orderedSizes.forEachIndexed { index, size ->
+            val dotView = dotViews.getValue(size)
+            val lp = if (landscape) {
+                LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                    if (index < orderedSizes.lastIndex) {
+                        bottomMargin = dividerPx
+                    }
+                }
+            } else {
+                LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (index < orderedSizes.lastIndex) {
+                        marginEnd = dividerPx
+                    }
+                }
+            }
+            addView(dotView, lp)
+        }
+
+        applyCutoutPadding(topPx = 0, rightPx = 0, bottomPx = 0)
+    }
+
+    fun applyCutoutPadding(topPx: Int, rightPx: Int, bottomPx: Int) {
+        if (isLandscapeMode) {
+            setPadding(dividerPx, topPx, rightPx, 0)
+        } else {
+            setPadding(0, dividerPx, rightPx, bottomPx)
+        }
     }
 
     fun selectBrushSize(size: BrushSize, notifyListener: Boolean = false) {
@@ -83,7 +112,7 @@ class BrushSizeView @JvmOverloads constructor(
     @SuppressLint("ClickableViewAccessibility")
     private class SizeDotView(
         context: Context,
-        private val brushSize: BrushSize,
+        brushSize: BrushSize,
     ) : View(context) {
 
         private val unselectedBgPaint = Paint().apply {

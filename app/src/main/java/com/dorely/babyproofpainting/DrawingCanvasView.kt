@@ -13,7 +13,7 @@ import android.view.View
 /**
  * Full-bleed multi-touch finger painting canvas.
  * Supports simultaneous fingers, historical touch sampling for smooth curves, variable brush
- * widths, and tap-to-dot marks.
+ * widths, tap-to-dot marks, and lossless portrait <-> landscape stroke rotation.
  */
 class DrawingCanvasView @JvmOverloads constructor(
     context: Context,
@@ -60,6 +60,30 @@ class DrawingCanvasView @JvmOverloads constructor(
         completedDrawables.clear()
         activeDrawables.clear()
         invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (oldw <= 0 || oldh <= 0 || w <= 0 || h <= 0) return
+
+        val wasLandscape = oldw > oldh
+        val isLandscape = w > h
+        if (wasLandscape != isLandscape) {
+            for (pointerId in activeDrawables.keys.toList()) {
+                boardState.finishStroke(pointerId)
+            }
+            activeDrawables.clear()
+
+            boardState.rotateForOrientationChange(
+                fromWidth = oldw.toFloat(),
+                fromHeight = oldh.toFloat(),
+                toWidth = w.toFloat(),
+                toHeight = h.toFloat(),
+                toLandscape = isLandscape,
+            )
+            rebuildCompletedDrawables()
+            invalidate()
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -194,6 +218,35 @@ class DrawingCanvasView @JvmOverloads constructor(
                 path = active.path,
             ),
         )
+    }
+
+    private fun rebuildCompletedDrawables() {
+        completedDrawables.clear()
+        for (stroke in boardState.completedStrokes) {
+            val first = stroke.points.firstOrNull() ?: continue
+            val path = Path().apply { moveTo(first.x, first.y) }
+            if (stroke.points.size > 1) {
+                var prevX = first.x
+                var prevY = first.y
+                for (i in 1 until stroke.points.size) {
+                    val pt = stroke.points[i]
+                    path.quadTo(prevX, prevY, (prevX + pt.x) * 0.5f, (prevY + pt.y) * 0.5f)
+                    prevX = pt.x
+                    prevY = pt.y
+                }
+                path.lineTo(prevX, prevY)
+            }
+            completedDrawables.add(
+                RenderedStroke(
+                    colorArgb = stroke.colorArgb,
+                    strokeWidthPx = stroke.strokeWidthPx,
+                    isDot = stroke.isDot,
+                    dotX = first.x,
+                    dotY = first.y,
+                    path = path,
+                ),
+            )
+        }
     }
 
     private fun drawRenderedStroke(canvas: Canvas, stroke: RenderedStroke) {
