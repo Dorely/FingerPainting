@@ -1,5 +1,6 @@
 import com.github.triplet.gradle.androidpublisher.ReleaseStatus
 import com.github.triplet.gradle.androidpublisher.ResolutionStrategy
+import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -22,8 +23,8 @@ fun signingValue(propKey: String, envKey: String): String? =
 
 val releaseStoreFilePath = signingValue("storeFile", "KEYSTORE_PATH")
 val releaseStoreFile = releaseStoreFilePath?.let { path ->
-    val candidate = file(path)
-    if (candidate.isAbsolute) candidate else localDir.resolve(path)
+    val raw = File(path)
+    if (raw.isAbsolute) raw else localDir.resolve(path)
 }?.takeIf { it.isFile }
 val releaseStorePassword = signingValue("storePassword", "KEYSTORE_PASSWORD")
 val releaseKeyAlias = signingValue("keyAlias", "KEY_ALIAS")
