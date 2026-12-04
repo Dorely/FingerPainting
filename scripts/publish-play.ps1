@@ -53,10 +53,10 @@ try {
 
   if ($ListingOnly) {
     if ($DryRun) {
-      Write-Output "[DryRun] Would run: .\gradlew.bat publishReleaseListing --no-daemon"
+      Write-Output "[DryRun] Would run: .\gradlew.bat publishReleaseListing --rerun-tasks --no-daemon"
       return
     }
-    & .\gradlew.bat publishReleaseListing --no-daemon
+    & .\gradlew.bat publishReleaseListing --rerun-tasks --no-daemon
     if ($LASTEXITCODE -ne 0) {
       throw "publishReleaseListing failed with exit code $LASTEXITCODE."
     }
