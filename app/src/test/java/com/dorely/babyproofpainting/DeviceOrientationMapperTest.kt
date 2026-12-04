@@ -46,4 +46,13 @@ class DeviceOrientationMapperTest {
         assertEquals(90f, DeviceOrientationMapper.shortestRotationTarget(0f, 90), 0.001f)
         assertEquals(360f, DeviceOrientationMapper.shortestRotationTarget(270f, 0), 0.001f)
     }
+
+    @Test
+    fun locksPortraitOnlyOnPhonesAndAllowsFullScreenTablets() {
+        assertEquals(true, DeviceOrientationMapper.shouldLockPortrait(360))
+        assertEquals(true, DeviceOrientationMapper.shouldLockPortrait(411))
+        assertEquals(true, DeviceOrientationMapper.shouldLockPortrait(599))
+        assertEquals(false, DeviceOrientationMapper.shouldLockPortrait(600))
+        assertEquals(false, DeviceOrientationMapper.shouldLockPortrait(800))
+    }
 }

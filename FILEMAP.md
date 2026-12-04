@@ -91,6 +91,8 @@
 | `app/src/main/play/listings/en-US/full-description.txt` | Play Store full store listing description. |
 | `app/src/main/play/listings/en-US/graphics/icon/icon.png` | `512×512` Play Store icon cleanly remastered from the original family drawing. |
 | `app/src/main/play/listings/en-US/graphics/feature-graphic/feature-graphic.png` | `1024×500` Play Store feature graphic banner. |
+| `app/src/main/play/listings/en-US/graphics/phone-screenshots/*.png` | Four `1080×1920` (9:16) 24-bit RGB phone screenshots ready for Gradle Play Publisher. |
+| `app/src/main/play/listings/en-US/graphics/ten-inch-screenshots/*.png` | Two `2560×1600` (16:10) 24-bit RGB landscape tablet screenshots ready for Gradle Play Publisher. |
 | `app/src/main/play/release-notes/en-US/default.txt` | Default Play Store release notes. |
 
 ## Unit Tests (`app/src/test/`)

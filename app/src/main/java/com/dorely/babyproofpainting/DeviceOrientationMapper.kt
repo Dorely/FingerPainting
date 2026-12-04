@@ -11,6 +11,16 @@ object DeviceOrientationMapper {
 
     const val ORIENTATION_UNKNOWN = -1
     const val DEFAULT_HYSTERESIS_DEGREES = 15
+    const val TABLET_SMALLEST_WIDTH_DP = 600
+
+    /**
+     * Locks orientation to portrait on phones (< 600dp) so turning a phone never triggers OS
+     * rotation animations, while leaving tablets (>= 600dp) free to fill landscape edge-to-edge
+     * without letterboxing on Android 12L–16.
+     */
+    fun shouldLockPortrait(smallestScreenWidthDp: Int): Boolean {
+        return smallestScreenWidthDp in 1 until TABLET_SMALLEST_WIDTH_DP
+    }
 
     fun snapDeviceOrientation(
         sensorDegrees: Int,

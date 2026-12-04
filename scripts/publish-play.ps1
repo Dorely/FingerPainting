@@ -65,7 +65,7 @@ try {
   }
 
   Assert-SigningConfigured
-  & "$PSScriptRoot\release.ps1"
+  & "$PSScriptRoot\release.ps1" -RequireSigned
   if ($LASTEXITCODE -ne 0) {
     throw "Release gate failed."
   }

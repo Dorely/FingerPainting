@@ -1,6 +1,7 @@
 package com.dorely.babyproofpainting
 
 import android.annotation.SuppressLint
+import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Typeface
@@ -49,8 +50,11 @@ class MainActivity : ComponentActivity() {
     private val clearTapGuard = ClearTapGuard()
     private val clearHintTimeoutRunnable = Runnable { resetClearPrompt() }
 
-    @SuppressLint("ClickableViewAccessibility")
+    @SuppressLint("ClickableViewAccessibility", "SourceLockedOrientationActivity")
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (DeviceOrientationMapper.shouldLockPortrait(resources.configuration.smallestScreenWidthDp)) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         super.onCreate(savedInstanceState)
 
         val density = resources.displayMetrics.density

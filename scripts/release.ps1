@@ -1,6 +1,7 @@
 param(
   [switch]$AllowDirty,
-  [switch]$SkipPushCheck
+  [switch]$SkipPushCheck,
+  [switch]$RequireSigned
 )
 
 $ErrorActionPreference = "Stop"
@@ -63,18 +64,25 @@ try {
     throw "Expected release bundle not found at $aabPath."
   }
 
-  # Verify zero native .so libraries (guarantees 16 KB memory page-size compliance)
+  # Verify zero native .so libraries (16 KB compliance) and check AAB signing status
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $zip = [System.IO.Compression.ZipFile]::OpenRead($aabPath)
+  $isSigned = $false
   try {
     $nativeLibs = @($zip.Entries | Where-Object { $_.FullName -like "*.so" })
     if ($nativeLibs.Count -gt 0) {
       $names = ($nativeLibs | Select-Object -ExpandProperty FullName) -join ", "
       throw "Unexpected native .so libraries found in AAB: $names"
     }
+    $sigEntries = @($zip.Entries | Where-Object { $_.FullName -match "^META-INF/.*\.(RSA|EC|DSA)$" })
+    $isSigned = $sigEntries.Count -gt 0
   }
   finally {
     $zip.Dispose()
+  }
+
+  if ($RequireSigned -and -not $isSigned) {
+    throw "Release bundle is unsigned. Run scripts\init-keystore.ps1 to configure .local\keystore.properties."
   }
 
   # Verify merged release manifest declares zero Android system/third-party permissions
@@ -97,7 +105,8 @@ try {
   $sha = (Get-FileHash -Algorithm SHA256 -Path $aabPath).Hash.ToLower()
   $sizeKb = [Math]::Round((Get-Item $aabPath).Length / 1KB, 1)
 
-  Write-Output "Release verified: $aabPath ($sizeKb KB)"
+  $signedLabel = if ($isSigned) { "signed" } else { "UNSIGNED" }
+  Write-Output "Release verified ($signedLabel): $aabPath ($sizeKb KB)"
   Write-Output "SHA-256: $sha"
   Write-Output "Checks passed: unit tests, 0 native .so libs (16 KB safe), 0 Android permissions."
 }
