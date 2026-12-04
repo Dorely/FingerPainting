@@ -8,7 +8,7 @@ By downloading, installing, or using the App, you agree to these Terms. If the A
 
 ## 1. Who We Are
 
-The App is offered by Dorely, acting as a trader for the purposes of EU and UK consumer law. You can reach us at **jon.terry.harmon@gmail.com**. Our trader contact details are also shown on the App's store listing.
+The App is offered by Dorely. You can reach us at **jon.terry.harmon@gmail.com**.
 
 ## 2. Licence to Use the App
 
