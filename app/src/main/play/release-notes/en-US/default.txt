@@ -1,0 +1,6 @@
+Initial release of the modern native Android edition of Baby Proof Painting:
+• Distraction-free fullscreen multi-touch finger painting canvas
+• Nine bright colors with clear active selection and quick canvas clear
+• Tap-to-dot and smooth curved strokes scaled for modern phones and tablets
+• Sticky immersive mode and back-gesture protection for toddlers
+• Completely offline with no ads, no in-app purchases, and zero permissions
