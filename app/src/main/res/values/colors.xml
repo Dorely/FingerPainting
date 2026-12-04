@@ -4,5 +4,11 @@
   <color name="canvas_background">#FFFFFF</color>
   <color name="palette_background">#262626</color>
   <color name="clear_button_background">#F4F4F4</color>
+  <color name="clear_button_pending_background">#FFE4E4</color>
   <color name="clear_button_text">#1F1F1F</color>
+  <color name="size_button_background">#EFEFEF</color>
+  <color name="size_button_selected_background">#FFFFFF</color>
+  <color name="size_dot_color">#1F1F1F</color>
+  <color name="clear_hint_background">#E6222222</color>
+  <color name="clear_hint_text">#FFFFFF</color>
 </resources>

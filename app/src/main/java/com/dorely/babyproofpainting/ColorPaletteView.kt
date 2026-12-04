@@ -5,20 +5,16 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.util.AttributeSet
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.content.ContextCompat
 
 /**
- * Fixed vertical rail holding the nine bright painting colors and the clear button.
- * Color swatches respond on ACTION_DOWN so young children who press-and-drag still switch colors.
+ * Fixed vertical rail holding the nine bright painting colors.
+ * Color swatches respond on ACTION_DOWN so young children who press-and-drag still switch colors,
+ * and highlight the active swatch with a sharp square border hugging the swatch edges.
  */
 class ColorPaletteView @JvmOverloads constructor(
     context: Context,
@@ -26,17 +22,16 @@ class ColorPaletteView @JvmOverloads constructor(
 ) : LinearLayout(context, attrs) {
 
     var onColorSelected: ((PaletteColor) -> Unit)? = null
-    var onClearRequested: (() -> Unit)? = null
 
     private val swatchViews = LinkedHashMap<PaletteColor, SwatchView>()
     private var selectedColor: PaletteColor = PaletteColor.DEFAULT
+    private val dividerPx = (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
     init {
         orientation = VERTICAL
         isMotionEventSplittingEnabled = false
         setBackgroundColor(ContextCompat.getColor(context, R.color.palette_background))
-
-        val dividerPx = (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        setPadding(0, 0, dividerPx, 0)
 
         for (color in PaletteColor.entries) {
             val swatch = SwatchView(context, color).apply {
@@ -57,12 +52,10 @@ class ColorPaletteView @JvmOverloads constructor(
                 },
             )
         }
+    }
 
-        val clearButton = createClearButton()
-        addView(
-            clearButton,
-            LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f),
-        )
+    fun applyCutoutPadding(leftPx: Int, topPx: Int) {
+        setPadding(leftPx, topPx, dividerPx, 0)
     }
 
     fun selectColor(color: PaletteColor, notifyListener: Boolean = false) {
@@ -73,31 +66,6 @@ class ColorPaletteView @JvmOverloads constructor(
         }
         if (notifyListener) {
             onColorSelected?.invoke(color)
-        }
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun createClearButton(): TextView {
-        return TextView(context).apply {
-            text = context.getString(R.string.clear_canvas)
-            contentDescription = context.getString(R.string.clear_canvas)
-            gravity = Gravity.CENTER
-            setTextColor(ContextCompat.getColor(context, R.color.clear_button_text))
-            setBackgroundColor(ContextCompat.getColor(context, R.color.clear_button_background))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            typeface = Typeface.DEFAULT_BOLD
-            setOnTouchListener { _, event ->
-                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    alpha = 0.75f
-                    onClearRequested?.invoke()
-                } else if (
-                    event.actionMasked == MotionEvent.ACTION_UP ||
-                    event.actionMasked == MotionEvent.ACTION_CANCEL
-                ) {
-                    alpha = 1f
-                }
-                true
-            }
         }
     }
 
@@ -116,31 +84,33 @@ class ColorPaletteView @JvmOverloads constructor(
         return context.getString(resId)
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private class SwatchView(
         context: Context,
-        private val paletteColor: PaletteColor,
+        paletteColor: PaletteColor,
     ) : View(context) {
 
-        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val fillPaint = Paint().apply {
             style = Paint.Style.FILL
             color = paletteColor.argb
         }
 
-        private val outerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val outerBorderWidthPx = 5f * resources.displayMetrics.density
+        private val innerHairlineWidthPx = 1.5f * resources.displayMetrics.density
+
+        private val outerBorderPaint = Paint().apply {
             style = Paint.Style.STROKE
+            strokeJoin = Paint.Join.MITER
             color = if (paletteColor.usesDarkSelectionRing) Color.BLACK else Color.WHITE
-            strokeWidth = 4f * resources.displayMetrics.density
+            strokeWidth = outerBorderWidthPx
         }
 
-        private val innerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val innerHairlinePaint = Paint().apply {
             style = Paint.Style.STROKE
+            strokeJoin = Paint.Join.MITER
             color = if (paletteColor.usesDarkSelectionRing) Color.WHITE else Color.BLACK
-            strokeWidth = 1.5f * resources.displayMetrics.density
+            strokeWidth = innerHairlineWidthPx
         }
-
-        private val ringRect = RectF()
-        private val ringInsetPx = 6f * resources.displayMetrics.density
-        private val cornerRadiusPx = 8f * resources.displayMetrics.density
 
         var isSelectedSwatch: Boolean = false
             set(value) {
@@ -152,24 +122,28 @@ class ColorPaletteView @JvmOverloads constructor(
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fillPaint)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            canvas.drawRect(0f, 0f, w, h, fillPaint)
 
             if (isSelectedSwatch) {
-                ringRect.set(
-                    ringInsetPx,
-                    ringInsetPx,
-                    width.toFloat() - ringInsetPx,
-                    height.toFloat() - ringInsetPx,
+                val outerHalf = outerBorderWidthPx * 0.5f
+                canvas.drawRect(
+                    outerHalf,
+                    outerHalf,
+                    w - outerHalf,
+                    h - outerHalf,
+                    outerBorderPaint,
                 )
-                canvas.drawRoundRect(ringRect, cornerRadiusPx, cornerRadiusPx, outerRingPaint)
-                val innerInset = ringInsetPx + outerRingPaint.strokeWidth * 0.6f
-                ringRect.set(
-                    innerInset,
-                    innerInset,
-                    width.toFloat() - innerInset,
-                    height.toFloat() - innerInset,
+
+                val innerCenter = outerBorderWidthPx + innerHairlineWidthPx * 0.5f
+                canvas.drawRect(
+                    innerCenter,
+                    innerCenter,
+                    w - innerCenter,
+                    h - innerCenter,
+                    innerHairlinePaint,
                 )
-                canvas.drawRoundRect(ringRect, cornerRadiusPx * 0.6f, cornerRadiusPx * 0.6f, innerRingPaint)
             }
         }
     }

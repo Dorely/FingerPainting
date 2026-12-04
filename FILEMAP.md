@@ -54,11 +54,14 @@
 | `app/build.gradle.kts` | Android API 36 app configuration, optional `.local/` release signing, and Gradle Play Publisher block. |
 | `app/proguard-rules.pro` | R8 keep-rules file for release minification. |
 | `app/src/main/AndroidManifest.xml` | Zero-permission app manifest declaring `MainActivity` with predictive back and config-change retention. |
-| `app/src/main/java/com/dorely/babyproofpainting/MainActivity.kt` | Single-Activity entry point wiring the palette rail, canvas, cutout insets, immersive mode, and Back suppression. |
-| `app/src/main/java/com/dorely/babyproofpainting/DrawingBoardState.kt` | Pure Kotlin multi-touch stroke state holder (independent pointer colors, tap-to-dot, duplicate filtering, clear). |
-| `app/src/main/java/com/dorely/babyproofpainting/PaletteColor.kt` | Fixed nine-color toddler painting palette and selection-ring contrast metadata. |
-| `app/src/main/java/com/dorely/babyproofpainting/DrawingCanvasView.kt` | Full-bleed multi-touch `View` rendering smooth quadratic-smoothed strokes and tap dots. |
-| `app/src/main/java/com/dorely/babyproofpainting/ColorPaletteView.kt` | Vertical color swatch rail (`ACTION_DOWN` color switching, active swatch ring) and instant `Clear` button. |
+| `app/src/main/java/com/dorely/babyproofpainting/MainActivity.kt` | Single-Activity entry point wiring the color rail, bottom brush-size bar, triple-tap Clear warning pill, cutout insets, immersive mode, and Back suppression. |
+| `app/src/main/java/com/dorely/babyproofpainting/BrushSize.kt` | Small, Medium, and Large brush sizes (`3dp`, `6dp`, `12dp`) and dot preview sizing. |
+| `app/src/main/java/com/dorely/babyproofpainting/ClearTapGuard.kt` | Pure Kotlin triple-tap guard with timeout window to prevent accidental single-tap canvas wipes. |
+| `app/src/main/java/com/dorely/babyproofpainting/DrawingBoardState.kt` | Pure Kotlin multi-touch stroke state holder (independent pointer colors and widths, tap-to-dot, duplicate filtering, clear). |
+| `app/src/main/java/com/dorely/babyproofpainting/PaletteColor.kt` | Fixed nine-color toddler painting palette and selection-border contrast metadata. |
+| `app/src/main/java/com/dorely/babyproofpainting/DrawingCanvasView.kt` | Full-bleed multi-touch `View` rendering smooth quadratic-smoothed strokes, variable brush sizes, and tap dots. |
+| `app/src/main/java/com/dorely/babyproofpainting/ColorPaletteView.kt` | Vertical color swatch rail (`ACTION_DOWN` color switching with flush edge-hugging selection borders). |
+| `app/src/main/java/com/dorely/babyproofpainting/BrushSizeView.kt` | Horizontal bottom bar perpendicular to Clear with Small, Medium, and Large dot selectors. |
 | `app/src/main/java/com/dorely/babyproofpainting/ImmersiveModeController.kt` | Sticky fullscreen immersive bar hiding, transient-bar re-hide, and API 29+ edge gesture exclusion wiring. |
 | `app/src/main/java/com/dorely/babyproofpainting/GestureExclusion.kt` | Pure Kotlin edge exclusion rect calculator respecting Android's 200dp vertical cap per side. |
 | `app/src/main/java/com/dorely/babyproofpainting/PaletteInsets.kt` | Pure Kotlin cutout padding calculator keeping the palette clear of overlapping camera cutouts without wasting space on centered punch-holes. |
@@ -92,6 +95,7 @@
 
 | File | Description |
 |------|-------------|
-| `app/src/test/java/com/dorely/babyproofpainting/DrawingBoardStateTest.kt` | JUnit tests for multi-touch pointer isolation, tap dots, point deduplication, cancel, and clear behavior. |
+| `app/src/test/java/com/dorely/babyproofpainting/ClearTapGuardTest.kt` | JUnit tests for triple-tap Clear counting, timeout expiry, and explicit reset. |
+| `app/src/test/java/com/dorely/babyproofpainting/DrawingBoardStateTest.kt` | JUnit tests for multi-touch pointer isolation, brush sizes, tap dots, point deduplication, cancel, and clear behavior. |
 | `app/src/test/java/com/dorely/babyproofpainting/GestureExclusionTest.kt` | JUnit tests for edge gesture exclusion band centering, clamping, and invalid dimensions. |
 | `app/src/test/java/com/dorely/babyproofpainting/PaletteInsetsTest.kt` | JUnit tests verifying centered punch-holes are ignored while overlapping edge/corner cutouts pad the palette. |

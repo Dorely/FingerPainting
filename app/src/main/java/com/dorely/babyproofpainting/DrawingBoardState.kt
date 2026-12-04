@@ -18,13 +18,17 @@ data class Stroke(
 
 /**
  * Pure Kotlin state holder for multi-touch finger painting.
- * Decoupled from Android views so pointer lifecycle and color rules are directly unit-testable.
+ * Decoupled from Android views so pointer lifecycle, color, and brush-size rules are unit-testable.
  */
 class DrawingBoardState(
     initialColor: PaletteColor = PaletteColor.DEFAULT,
+    initialBrushSize: BrushSize = BrushSize.DEFAULT,
     private val minPointDistancePx: Float = 0.5f,
 ) {
     var selectedColor: PaletteColor = initialColor
+        private set
+
+    var selectedBrushSize: BrushSize = initialBrushSize
         private set
 
     private val _completedStrokes = mutableListOf<Stroke>()
@@ -38,6 +42,10 @@ class DrawingBoardState(
 
     fun selectColor(color: PaletteColor) {
         selectedColor = color
+    }
+
+    fun selectBrushSize(size: BrushSize) {
+        selectedBrushSize = size
     }
 
     fun startStroke(pointerId: Int, x: Float, y: Float, strokeWidthPx: Float) {

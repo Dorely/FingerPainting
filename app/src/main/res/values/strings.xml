@@ -2,6 +2,8 @@
 <resources>
   <string name="app_name">Baby Proof Painting</string>
   <string name="clear_canvas">Clear</string>
+  <string name="clear_tap_more_plural">Tap %1$d more times to clear</string>
+  <string name="clear_tap_more_single">Tap 1 more time to clear</string>
   <string name="canvas_description">Drawing canvas</string>
   <string name="color_red">Red</string>
   <string name="color_blue">Blue</string>
@@ -12,4 +14,7 @@
   <string name="color_brown">Brown</string>
   <string name="color_yellow">Yellow</string>
   <string name="color_black">Black</string>
+  <string name="brush_size_small">Small brush</string>
+  <string name="brush_size_medium">Medium brush</string>
+  <string name="brush_size_large">Large brush</string>
 </resources>

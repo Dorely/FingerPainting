@@ -12,12 +12,15 @@ import android.view.View
 
 /**
  * Full-bleed multi-touch finger painting canvas.
- * Supports simultaneous fingers, historical touch sampling for smooth curves, and tap-to-dot marks.
+ * Supports simultaneous fingers, historical touch sampling for smooth curves, variable brush
+ * widths, and tap-to-dot marks.
  */
 class DrawingCanvasView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
+
+    var onStrokeStarted: (() -> Unit)? = null
 
     private val boardState = DrawingBoardState()
     private val completedDrawables = mutableListOf<RenderedStroke>()
@@ -33,8 +36,6 @@ class DrawingCanvasView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
 
-    private val brushWidthPx: Float = DEFAULT_BRUSH_WIDTH_DP * resources.displayMetrics.density
-
     init {
         setBackgroundColor(Color.WHITE)
         contentDescription = context.getString(R.string.canvas_description)
@@ -43,8 +44,15 @@ class DrawingCanvasView @JvmOverloads constructor(
     val selectedColor: PaletteColor
         get() = boardState.selectedColor
 
+    val selectedBrushSize: BrushSize
+        get() = boardState.selectedBrushSize
+
     fun selectColor(color: PaletteColor) {
         boardState.selectColor(color)
+    }
+
+    fun selectBrushSize(size: BrushSize) {
+        boardState.selectBrushSize(size)
     }
 
     fun clearCanvas() {
@@ -69,6 +77,7 @@ class DrawingCanvasView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 parent?.requestDisallowInterceptTouchEvent(true)
+                onStrokeStarted?.invoke()
                 handlePointerDown(event, event.actionIndex)
             }
 
@@ -97,20 +106,25 @@ class DrawingCanvasView @JvmOverloads constructor(
         return true
     }
 
+    private fun currentBrushWidthPx(): Float {
+        return boardState.selectedBrushSize.widthDp * resources.displayMetrics.density
+    }
+
     private fun handlePointerDown(event: MotionEvent, pointerIndex: Int) {
         val pointerId = event.getPointerId(pointerIndex)
         val x = event.getX(pointerIndex)
         val y = event.getY(pointerIndex)
+        val strokeWidthPx = currentBrushWidthPx()
 
         if (activeDrawables.containsKey(pointerId)) {
             finalizeDrawable(pointerId)
         }
 
-        boardState.startStroke(pointerId, x, y, brushWidthPx)
+        boardState.startStroke(pointerId, x, y, strokeWidthPx)
         val path = Path().apply { moveTo(x, y) }
         activeDrawables[pointerId] = ActiveRenderedStroke(
             colorArgb = boardState.selectedColor.argb,
-            strokeWidthPx = brushWidthPx,
+            strokeWidthPx = strokeWidthPx,
             startX = x,
             startY = y,
             lastX = x,
@@ -223,8 +237,4 @@ class DrawingCanvasView @JvmOverloads constructor(
         var pointCount: Int,
         val path: Path,
     )
-
-    private companion object {
-        const val DEFAULT_BRUSH_WIDTH_DP = 12f
-    }
 }

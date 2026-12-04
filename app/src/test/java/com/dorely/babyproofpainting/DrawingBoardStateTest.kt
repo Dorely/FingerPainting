@@ -9,10 +9,14 @@ import org.junit.Test
 class DrawingBoardStateTest {
 
     @Test
-    fun defaultColorIsBlackAndPaletteHasNineColors() {
+    fun defaultColorIsBlackDefaultBrushIsLargeAndSizesHalvePerStep() {
         val state = DrawingBoardState()
         assertEquals(PaletteColor.BLACK, state.selectedColor)
+        assertEquals(BrushSize.LARGE, state.selectedBrushSize)
         assertEquals(9, PaletteColor.entries.size)
+        assertEquals(12f, BrushSize.LARGE.widthDp, 0.001f)
+        assertEquals(6f, BrushSize.MEDIUM.widthDp, 0.001f)
+        assertEquals(3f, BrushSize.SMALL.widthDp, 0.001f)
     }
 
     @Test
@@ -26,27 +30,31 @@ class DrawingBoardStateTest {
         assertNotNull(finished)
         assertTrue(finished!!.isDot)
         assertEquals(PaletteColor.RED.argb, finished.colorArgb)
+        assertEquals(24f, finished.strokeWidthPx, 0.001f)
         assertEquals(listOf(CanvasPoint(120f, 240f)), finished.points)
         assertEquals(1, state.completedStrokes.size)
         assertTrue(state.activePointerIds.isEmpty())
     }
 
     @Test
-    fun multiTouchTracksSimultaneousPointersWithIndependentColors() {
+    fun multiTouchTracksSimultaneousPointersWithIndependentColorsAndWidths() {
         val state = DrawingBoardState()
         state.selectColor(PaletteColor.BLUE)
-        state.startStroke(pointerId = 1, x = 10f, y = 10f, strokeWidthPx = 20f)
+        state.startStroke(pointerId = 1, x = 10f, y = 10f, strokeWidthPx = 36f)
         state.extendStroke(pointerId = 1, x = 30f, y = 40f)
 
         state.selectColor(PaletteColor.GREEN)
-        state.startStroke(pointerId = 2, x = 100f, y = 100f, strokeWidthPx = 20f)
+        state.selectBrushSize(BrushSize.SMALL)
+        state.startStroke(pointerId = 2, x = 100f, y = 100f, strokeWidthPx = 9f)
         state.extendStroke(pointerId = 2, x = 140f, y = 160f)
 
         val first = state.finishStroke(pointerId = 1)!!
         val second = state.finishStroke(pointerId = 2)!!
 
         assertEquals(PaletteColor.BLUE.argb, first.colorArgb)
+        assertEquals(36f, first.strokeWidthPx, 0.001f)
         assertEquals(PaletteColor.GREEN.argb, second.colorArgb)
+        assertEquals(9f, second.strokeWidthPx, 0.001f)
         assertFalse(first.isDot)
         assertFalse(second.isDot)
         assertEquals(2, state.completedStrokes.size)
@@ -78,18 +86,20 @@ class DrawingBoardStateTest {
     }
 
     @Test
-    fun clearRemovesCompletedAndActiveStrokesButKeepsSelectedColor() {
+    fun clearRemovesCompletedAndActiveStrokesButKeepsSelectedColorAndBrushSize() {
         val state = DrawingBoardState()
         state.selectColor(PaletteColor.PURPLE)
-        state.startStroke(pointerId = 0, x = 5f, y = 5f, strokeWidthPx = 16f)
+        state.selectBrushSize(BrushSize.MEDIUM)
+        state.startStroke(pointerId = 0, x = 5f, y = 5f, strokeWidthPx = 18f)
         state.finishStroke(pointerId = 0)
-        state.startStroke(pointerId = 1, x = 25f, y = 25f, strokeWidthPx = 16f)
+        state.startStroke(pointerId = 1, x = 25f, y = 25f, strokeWidthPx = 18f)
 
         state.clear()
 
         assertTrue(state.completedStrokes.isEmpty())
         assertTrue(state.activePointerIds.isEmpty())
         assertEquals(PaletteColor.PURPLE, state.selectedColor)
+        assertEquals(BrushSize.MEDIUM, state.selectedBrushSize)
     }
 
     @Test

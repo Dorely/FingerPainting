@@ -8,7 +8,7 @@ A distraction-free Android finger painting app built specifically for babies and
 
 - **Uninterrupted canvas:** Launches straight into drawing with zero home screens, settings menus, save/share prompts, or dialogs.
 - **Sticky fullscreen play:** Uses Android sticky immersive mode, display-cutout safe layout, Back-button/Back-gesture suppression, and edge gesture exclusion so mindless toddler swiping is far less likely to leave the canvas.
-- **Built for tiny hands:** Smooth multi-touch painting, tap-to-dot drawing, density-scaled marker strokes, nine bright colors with a clear active highlight, and a one-tap `Clear` control.
+- **Built for tiny hands:** Smooth multi-touch painting, tap-to-dot drawing, three dot brush sizes (small, medium, large), nine bright colors with flush edge highlights, and a triple-tap `Clear` control with a non-blocking tap hint.
 - **Safe and offline:** Free, zero ads, zero in-app purchases, zero analytics, zero network access, and zero Android permissions.
 
 ## Tech Stack
